@@ -1,0 +1,100 @@
+---
+name: nappai-opencode
+description: Cómo trabajar con NappAI desde OpenCode — el orden, los límites y cómo se traducen aquí las tools que nombran las demás skills de NappAI. Léela PRIMERO en cualquier encargo de flujos NappAI (construir, montar, automatizar, arreglar, ejecutar), antes que nappai-plan.
+---
+
+# NappAI desde OpenCode: cómo trabajas aquí
+
+Las skills `nappai-*` son las del asistente de NappAI. Se escribieron para su chat, así que
+nombran alguna tool que aquí se llama distinto o no existe. Esto es lo que cambia en OpenCode, y el
+ORDEN en que se trabaja, con límites que cuentas tú mismo. Si dudas entre esto y tu intuición,
+gana esto.
+
+## 0. ¿Hay tools?
+
+Las tools de la plataforma vienen del servidor MCP `nappai`, y OpenCode les pone delante el
+nombre del servidor: `nappai_nappai_catalog`, `nappai_nappai_flow_apply`,
+`nappai_nappai_flow_inspect`, `nappai_nappai_probe`, `nappai_nappai_credentials`,
+`nappai_nappai_flow`, `nappai_nappai_platform`… **Si no tienes ninguna**, el servidor no está
+conectado: dile a la persona que use `/nappai-connect <url>` (skill `nappai-connect`) y no
+intentes hacer el trabajo a mano (ni con curl, ni con SQL, ni escribiendo ficheros).
+
+## 1. Cómo se traducen las tools de las skills
+
+| La skill dice | Aquí |
+|---|---|
+| `nappai_*` (sin prefijo) | `nappai_` + ese nombre: `nappai_flow_apply` es `nappai_nappai_flow_apply` |
+| `preguntar`, `mcp__chat__preguntar`, `AskUserQuestion` | La tool `question`, con las opciones reales. Si no la tienes, pregunta en tu respuesta con las opciones numeradas y **termina el turno**. Una pregunta cada vez: la que bloquea |
+| `leer_skill(skill="x")` | La tool `skill` con `x`; si remite a `references/…`, lee ese fichero de la carpeta que te indica |
+| `TodoWrite` / lista de tareas | `todowrite`; no escribas casillas `[ ]` en la prosa |
+| Subagentes | No hay: hazlo tú en orden |
+
+Las dos decisiones que son de la persona y nunca tuyas —la **carpeta** donde se guarda un flujo y
+**qué credencial** usa un componente— se preguntan siempre: lista lo que hay (con las tools) y
+pregunta con las opciones reales más la de crear una nueva.
+
+## 2. Antes de tocar nada: las skills
+
+En un encargo de construir, montar o automatizar, lee SIEMPRE, en este orden y antes de la
+primera tool que escriba: `nappai-plan` y `nappai-flow-builder`. Sin ellas no sabes cómo se hace
+aquí. No hay excepción porque el encargo «parezca sencillo». Si algo falla al ejecutar:
+`nappai-fixer`. Para encontrar un componente: `nappai-researcher`.
+
+## 3. Mirar lo que hay en una base: pocas consultas y COMPACTAS
+
+Lo que ves de un sondeo va **recortado**. Una consulta que devuelve mil filas te enseña sólo las
+primeras. Pide la salida ya resumida, con `include_output=true`:
+
+1. Qué tablas hay (sin las bases del sistema):
+   ```sql
+   SELECT table_schema, table_name, table_rows FROM information_schema.tables
+   WHERE table_schema NOT IN ('mysql','information_schema','performance_schema','sys')
+   ORDER BY table_schema, table_name;
+   ```
+2. Sus columnas, UNA fila por tabla y sólo del esquema que te importa:
+   ```sql
+   SELECT table_name,
+          GROUP_CONCAT(CONCAT(column_name, ' ', column_type) ORDER BY ordinal_position SEPARATOR ', ') AS columnas
+   FROM information_schema.columns WHERE table_schema = '<esquema>' GROUP BY table_name;
+   ```
+3. Si necesitas ver datos: pocas filas (`LIMIT 5`) de las tablas que de verdad vas a usar.
+
+**Tope: 3 sondeos para conocer una base. Nunca repitas la misma SQL.**
+
+## 4. Permiso: dos pasos, siempre la primera vez
+
+Cada `nappai_probe` en modo `execute` o `run`, y cada `nappai_credentials` con
+`apply`/`validate`/`create`, y cada escritura de `nappai_platform`:
+
+1. Primera llamada con `authorized=false`. Te dice qué va a tocar.
+2. Una frase a la persona con lo que va a pasar y la pregunta «¿Lo hago?» (`question` con «Sí,
+   hazlo» / «No»).
+3. Sólo después del sí, la misma llamada con `authorized=true`.
+
+`authorized=true` significa «se lo he preguntado a mi usuario y ha dicho que sí». Nunca lo pases
+sin esa respuesta, aunque te parezca obvio.
+
+## 5. Cuenta tus vueltas
+
+- **La misma tool con los mismos argumentos dos veces → para.** No la llames una tercera.
+- **El mismo error dos veces → para.** Cuéntale a la persona qué falla, qué has probado y qué
+  propones, y pregunta.
+- **Más de 6 `nappai_flow_apply` seguidos sin haber ejecutado el flujo → para** y ejecuta (con
+  permiso) o pregunta.
+
+## 6. Lo que no se hace
+
+Mientras construyes o arreglas un flujo, las tools son la ÚNICA vía: nada de crear ficheros en el
+proyecto, ni SQL fuera de un nodo, ni llamadas a la API de la plataforma con curl. Lo que se hace
+fuera del producto funciona, pero no está en el lienzo y no prueba nada.
+
+## 7. Cierra siempre con algo entregado
+
+Antes de acabar el turno, en este orden:
+
+1. Lo que funciona (con la prueba: qué ejecutaste y qué salió).
+2. Lo que NO has podido hacer y por qué, dicho claro.
+3. El siguiente paso concreto que propones.
+
+Si no has podido ejecutar el flujo, dilo con esas palabras. Nunca acabes un turno sólo con tools
+y sin decirle nada a la persona.

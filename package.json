@@ -1,0 +1,30 @@
+{
+  "name": "nappai-opencode-plugin",
+  "version": "0.1.0",
+  "description": "Build NappAI flows from OpenCode: the NappAI assistant's skills, the /nappai-* commands and the platform's MCP server.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "skills",
+    "README.md",
+    "FUENTE.json"
+  ],
+  "keywords": ["opencode", "opencode-plugin", "nappai", "mcp"],
+  "author": "Napptilus",
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nappai-dev/nappai-opencode-plugin.git"
+  },
+  "engines": {
+    "opencode": ">=1.18.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
