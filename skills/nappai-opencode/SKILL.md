@@ -88,7 +88,30 @@ Mientras construyes o arreglas un flujo, las tools son la ÚNICA vía: nada de c
 proyecto, ni SQL fuera de un nodo, ni llamadas a la API de la plataforma con curl. Lo que se hace
 fuera del producto funciona, pero no está en el lienzo y no prueba nada.
 
-## 7. Cierra siempre con algo entregado
+## 7. Qué pasa si falla cada servicio: se pregunta en el plan y se monta
+
+Cada nodo que habla con un servicio de fuera (base de datos, correo, hoja, API, el agente o el
+modelo que escribe un texto) puede fallar. Aquí los fallos quedan CONTROLADOS, como diga la
+persona (el detalle, en `nappai-plan` y `nappai-flow-builder`):
+
+1. **En el plan, antes del primer `nappai_flow_apply`**: por CADA servicio, pregunta qué hacer
+   si falla, nombrando el servicio y el paso: «Si la base de datos no responde al leer el stock,
+   ¿qué hago?». Opciones: «Avisarte por <canal que ya usa el flujo> con el error y no seguir
+   (recomendado)», «Seguir sin ese dato, con <valor>», «Parar el flujo; el fallo queda en el
+   historial». Si el encargo ya lo dice para un servicio, no lo preguntes.
+2. **Si la persona pide que no le preguntes** («decide tú»): elige tú «avisar y no seguir» en
+   cada servicio, ponlo en el plan y dilo en el cierre. Nunca los dejes en `Stop flow` sin
+   decirlo. La carpeta y la credencial se preguntan igual.
+3. **Al montar, en el MISMO `nappai_flow_apply` que crea el nodo**: `fields.on_error` con el modo
+   elegido (`Route to Error output`, `Continue with default value` o `Stop flow`) y, si es
+   `Route to Error output`, la arista desde la salida `error_output` hasta el aviso. Un modelo
+   conectado por `llm` NO lleva On Error: «si falla la IA» va en el AGENTE.
+4. **Antes de cerrar**: si la respuesta de `nappai_flow_apply` trae `aviso_on_error` u
+   `on_error_problems`, no has terminado: arréglalo. En el cierre, SIEMPRE la tabla «Si falla…»
+   con TODOS los servicios: copia `tabla_si_falla` de la última respuesta de
+   `nappai_flow_apply`, no la escribas de memoria.
+
+## 8. Cierra siempre con algo entregado
 
 Antes de acabar el turno, en este orden:
 

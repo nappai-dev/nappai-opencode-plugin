@@ -1,6 +1,6 @@
 {
   "name": "nappai-opencode-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Build NappAI flows from OpenCode: the NappAI assistant's skills, the /nappai-* commands and the platform's MCP server.",
   "type": "module",
   "main": "./index.js",
