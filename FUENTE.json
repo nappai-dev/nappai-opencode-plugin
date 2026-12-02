@@ -1,9 +1,10 @@
 {
   "repo": "nappai-dev/nappai-plugin",
   "ref": "origin/main",
-  "commit": "1ae7b0e48ee5e19cc2471a4ced4732439069097e",
-  "version": "0.2.6",
+  "commit": "111fcf0febc8ab87ecbbb5a92eb4d7d419da1878",
+  "version": "0.2.7",
   "skills": [
+    "nappai-artefactos",
     "nappai-fixer",
     "nappai-flow-builder",
     "nappai-importar",
