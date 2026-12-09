@@ -63,8 +63,11 @@ primeras. Pide la salida ya resumida, con `include_output=true`:
 
 ## 4. Permiso: dos pasos, siempre la primera vez
 
-Cada `nappai_probe` en modo `execute` o `run`, y cada `nappai_credentials` con
-`apply`/`validate`/`create`, y cada escritura de `nappai_platform`:
+Cada `nappai_probe` en modo `execute` o `run`, cada `nappai_credentials` con
+`apply`/`validate`/`create`, cada escritura de `nappai_platform`, cada `nappai_artifact` con
+`share`, `delete` o un `connect` que lo pida (página compartida o pública, acceso anónimo, carpetas
+con escritura completa, agentes) y cada `nappai_app` que cambie el alias o abra internet
+(`network:'internet'`):
 
 1. Primera llamada con `authorized=false`. Te dice qué va a tocar.
 2. Una frase a la persona con lo que va a pasar y la pregunta «¿Lo hago?» (`question` con «Sí,
