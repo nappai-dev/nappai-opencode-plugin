@@ -24,9 +24,9 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const SKILLS = path.join(ROOT, "skills")
 const SCRIPTS = path.join(SKILLS, "nappai-connect", "scripts")
 
-// 10 min: el tope de una ejecución en el servidor. OpenCode corta una petición MCP a los 5 s si
+// 12 h y 10 min: una ejecución en el servidor puede durar 12 h (agentes de código, PyCode). OpenCode corta una petición MCP a los 5 s si
 // no se le dice otra cosa, y aplicar un flujo grande o ejecutarlo tarda mucho más.
-const MCP_TIMEOUT_MS = 600_000
+const MCP_TIMEOUT_MS = 43_800_000
 
 function readTrimmed(file) {
   try {

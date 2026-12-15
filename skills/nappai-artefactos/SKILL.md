@@ -110,8 +110,9 @@ fichero del proyecto**: vive en su cuenta (su Storage, carpeta de artefactos) y 
    1. `nappai_app(action='guide')`: el manifiesto, los runtimes y los límites; luego `guide` con
       su `runtime` (la skill y una plantilla que funciona, para pasarla a `create`),
       `topic='sdk'` (la librería de la app: flujos, agentes, Storage, estado, SQLite) y
-      `topic='design'` (cómo tiene que verse). Son pasos, no lectura opcional. En el runner de
-      Claude son también skills (`nappai-app-*`).
+      `topic='design'` (cómo tiene que verse y la revisión del paso 6b). Son pasos, no lectura
+      opcional. En el runner de Claude son también skills (`nappai-app-*`, `accessibility-review`
+      y `design-critique`).
    2. Los flujos que la app va a llamar, construidos y **desplegados** (como en la regla 11):
       el trabajo sin pantalla (LLM, correo, bases de datos, OCR) es de un flujo, y la app no
       guarda claves.
@@ -127,7 +128,11 @@ fichero del proyecto**: vive en su cuenta (su Storage, carpeta de artefactos) y 
       cada ruta que hayas escrito antes de darla por hecha; `logs` enseña lo que imprimió. Si
       `status` trae `problem`, la app no arranca: ahí está el motivo.
    6b. `nappai_app(action='screenshot', id, path=…)` de cada página, en escritorio y con
-      `width=390` (móvil): mírala y repasa la lista de diseño antes de darla por terminada.
+      `width=390` (móvil), y la REVISIÓN de una app con pantallas (no la de una API sin ellas):
+      primero `guide` con `topic='accessibility'` (auditoría WCAG 2.1 AA de cada página, con
+      sus capturas y su código), después `topic='critique'` (crítica de diseño). Arregla lo
+      crítico y lo grave de las dos, despliega y vuelve a mirar hasta que no quede; luego la lista
+      de diseño. Es parte de construirla, no un extra: no la des por terminada sin ella.
    7. Dile su `url`. Compartirla o hacerla pública es `nappai_artifact(action='share', …)`, y
       borrarla `nappai_artifact(action='delete', …)`: la app ES un artefacto con el mismo `id`.
    Duerme sin visitas y se enciende con la siguiente (unos segundos): díselo si pregunta por qué

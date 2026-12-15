@@ -102,6 +102,28 @@ algo permitido, para ver que la regla no bloquea de más. Si el revisor falla (c
 la llamada sigue y su nodo sale en rojo en el lienzo y en Ejecuciones con «Guardrail check
 failed».
 
+## Después de la llamada: la salida «Call»
+
+El Voice Agent (y el Realtime) tiene UNA salida, `call` (Data): lo que cuelga de ella se ejecuta
+**cuando la llamada termina**, como el informe del `VoiceOutboundCall`. Si el encargo dice «al
+colgar, guarda / envía / resume / apunta en el CRM», es eso: no lo montes como tool que el agente
+tenga que acordarse de llamar.
+
+- Lleva siempre `call_id`, `agent_name`, `caller_number`, `called_number`, `status`, `ended`,
+  `hangup_reason`, `started_at`, `ended_at` y `duration_seconds`.
+- Además, según el nodo: `transcript` (`report_transcript`, encendido) y/o `summary`
+  (`report_summary`, apagado; lo escribe el modelo del conector `report_llm`, que solo aparece con
+  el resumen encendido; `report_summary_instructions` dice qué tiene que cubrir). Los dos
+  necesitan `keep_transcript` encendido.
+- Corre como una ejecución aparte unos segundos después de colgar, sobre la MISMA versión que la
+  llamada (borrador en el playground, la desplegada por teléfono): tras cambiar lo que cuelga de
+  `call`, vuelve a desplegar. Solo se construyen el agente, lo que lo alimenta y lo que cuelga de
+  `call`; ninguna tool se ejecuta.
+- Sin nada conectado a `call` no pasa nada: la llamada ni se apunta.
+- Tras una transferencia a otro agente de voz, el informe es el del flujo del PRIMER agente.
+- Probarlo: `nappai_probe(mode='call')` + `mode='hangup'` y luego mira la ejecución nueva del
+  flujo con `nappai_platform(kind='executions')`.
+
 ## Llamadas salientes: el agente llama
 
 Una llamada saliente son **dos flujos**:

@@ -55,7 +55,7 @@ Si ya usas el plugin de Claude Code o el de Codex, ese fichero ya existe. El `pr
 guardar nada, y guarda la URL en `~/.nappai/mcp-url`.
 
 **3. Reabre OpenCode.** Al arrancar, el plugin declara el servidor `nappai` con esa URL, la key en
-la cabecera `Authorization` y 10 minutos de timeout. `/nappai-status` o `opencode mcp list` lo
+la cabecera `Authorization` y 12 horas de timeout. `/nappai-status` o `opencode mcp list` lo
 confirman.
 
 **El timeout importa.** OpenCode corta una petición MCP a los 5 s si no se le dice otra cosa, y

@@ -32,7 +32,7 @@ test("declares the MCP from the files, trimming the newline", () => {
     url: "http://h/flow-editor-mcp/mcp",
     headers: { Authorization: "Bearer k1" },
     oauth: false,
-    timeout: 600000,
+    timeout: 43800000,
     enabled: true,
   })
 })

@@ -305,10 +305,20 @@ pregunta qué quiere que pase si falla, con opciones concretas:
 - **Seguir con un valor de sustitución** (`Continue with default value`): el informe sin la
   parte que no se pudo generar, una lista vacía. Sólo si el resto del flujo tiene sentido sin
   ese dato; di cuál sería el valor.
-- **Reintentar antes** (`on_error_retries`): se suma a cualquiera de las otras. Sólo repite los
-  fallos de conexión, 429 y 503; si el servicio suele fallar de otra forma, dilo.
 - **Parar el flujo** (`Stop flow`): el fallo queda sólo en el historial. Ofrécela, diciendo qué
   se pierde.
+
+Los **reintentos no se preguntan**: toda integración los lleva (2, esperando 2 s y 4 s) y van
+antes que cualquiera de las opciones de arriba. Sólo repiten lo que seguro no se hizo —sin
+conexión, el servicio ocupado (429, 503)—, así que nunca duplican un envío. Dilo en una línea del
+plan («si un servicio no responde un momento, se reintenta dos veces antes de…») y no los
+ofrezcas como opción: «reintentar» no es una respuesta a «¿qué hago si falla?», porque si el
+servicio sigue caído hay que decidir igual. Si la persona no quiere reintentos en algún paso,
+se quitan.
+
+Si un servicio va a recibir **varios elementos a la vez** (enviar 30 correos, crear 50 filas),
+plantéalo elemento a elemento (Batch Mode): así un elemento que falla no tumba a los demás, se
+reintenta sólo ése y el aviso dice cuál fue. Ponlo en el plan.
 
 Cómo se pregunta:
 
@@ -320,7 +330,7 @@ Cómo se pregunta:
   el que falla es el propio aviso, no hay a quién avisar: ese nodo lleva su error al resultado
   de la ejecución (o se queda en `Stop flow`, y se dice).
 - **Ofrece todas las que tengan sentido para ese servicio**, no dos: avisar (¿por dónde?),
-  seguir con un valor (¿cuál?), reintentar y parar. Recortar a «avisar o parar» decide por ella.
+  seguir con un valor (¿cuál?) y parar. Recortar a «avisar o parar» decide por ella.
 - **Va con las demás conformidades, antes de construir**, no al montar ni al cerrar.
 - **Si la persona no quiere preguntas** («no me preguntes nada», «decide tú») o el panel está en
   modo automático, eso NO es permiso para dejar los fallos sin controlar: decide tú la opción
@@ -340,19 +350,23 @@ El plan lo recoge en una tabla, que es lo que se monta después:
 | OpenAI | Escribir el resumen | seguir sin el resumen | — (valor vacío) |
 | Gmail | Enviar el informe | dejarlo en el resultado | salida de la ejecución |
 
+Debajo, una línea: «MySQL y Gmail reintentan dos veces si no responden un momento; luego, lo de
+la tabla».
+
 Donde NO se puede, se dice en una línea del plan y no se pregunta:
 
 - Los nodos sin On Error: Chat Input/Output, Text Input/Output, los Webhook y demás
   disparadores, Webhook Response, los routers, Loop y los nodos de voz.
 - Un modelo conectado a un agente por `llm`: el que falla es el agente, y el On Error va en él.
-- Una tool de un agente no tiene rama que cablear: con `Route to Error output` el error le
-  llega al agente como resultado de la tool. Pregunta igual qué debe hacer el agente entonces,
-  y ponlo en su prompt.
+- Una tool de un agente no tiene rama que cablear: va en `Route to Error output` y el error le
+  llega al agente, limpio de credenciales, como resultado de la tool. Pregunta igual qué debe
+  hacer el agente entonces, y ponlo en su prompt.
 - Un API Request cuyo `status_code` decide el camino: un 404 ahí es un dato, no un fallo. Si
   además hay que avisar cuando la API cae, eso también va por `status_code` (en `Stop flow` el
   API Request devuelve la caída como dato: 408 o 500), con un router; nunca metiendo la llamada
   en un Python Code. Explícalo en una frase del plan.
-- Los modelos de decisión (Laya, Jev, OpenAI/Inworld Decisions): sólo admiten reintentos.
+- Los modelos de decisión (Laya, Jev, OpenAI/Inworld Decisions): sólo admiten reintentos (ya
+  los llevan).
 - Los pasos internos (Python Code, Prompt, Merge, Parse Data…) no son servicios: no se
   pregunta por ellos salvo que el encargo lo pida.
 

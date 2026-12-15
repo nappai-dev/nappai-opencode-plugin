@@ -1,6 +1,6 @@
 ---
 name: nappai-plataforma
-description: La CUENTA de NappAI fuera del lienzo y cómo se relacionan sus piezas — API keys, perfil y preferencias, equipo, registro de actividad (quién hizo qué), notificaciones, consumo, suscripción, evaluaciones de conversaciones, Playground, plantillas, compartir, duplicar, archivar o desarchivar un flujo (también cuando pidan BORRAR un flujo), actualizar los componentes antiguos (legacy) de los flujos, exportar un flujo como código (proyecto Python), como fichero JSON o como instalador de escritorio (Windows, macOS, Linux), editar credenciales y entornos, snippets de integración, y el CENTRO DE TAREAS (proyectos, tareas o tarjetas, tablero: leer, crear, mover, asignar, comentar, adjuntar, seguir, archivar tareas y sus reglas de automatización). Úsala SIEMPRE que pidan algo de eso, que pregunten «qué usa / de qué depende / qué se rompe si…», o antes de cambiar una pieza de la que dependen otras (una API key, una credencial, un entorno, un despliegue).
+description: La CUENTA de NappAI fuera del lienzo y cómo se relacionan sus piezas — API keys, perfil y preferencias, equipo, registro de actividad, notificaciones, consumo, suscripción, evaluaciones de conversaciones, Playground, plantillas, compartir, duplicar, archivar o desarchivar un flujo (también cuando pidan BORRAR un flujo), actualizar los componentes antiguos (legacy) de los flujos, exportar un flujo como código (proyecto Python), como fichero JSON o como instalador de escritorio (Windows, macOS, Linux), publicar un flujo en su REPOSITORIO git, sus RAMAS y PROPUESTAS DE FUSIÓN, su HISTORIA DE CAMBIOS (quién cambió qué, revertir un cambio, volver a un punto) y sus COMPROBACIONES y casos de prueba, editar credenciales y entornos, snippets de integración, y el CENTRO DE TAREAS (proyectos, tareas o tarjetas, tablero: leer, crear, mover, asignar, comentar, adjuntar, seguir, archivar tareas y sus reglas de automatización), y los ROLES Y PERMISOS de la organización (qué puede hacer alguien y por qué, dar o quitar acceso, roles propios, grupos, espacios, barreras, pedir o aprobar acceso, revisiones de acceso, alcance de una API key, directorio (SCIM)). Úsala SIEMPRE que pidan algo de eso, que pregunten «qué usa / de qué depende / qué se rompe si…», o antes de cambiar una pieza de la que dependen otras (una API key, una credencial, un entorno, un despliegue).
 ---
 
 # La cuenta de NappAI: qué puedes hacer y qué depende de qué
@@ -42,10 +42,18 @@ Todo lo de esta skill pasa por tres puertas que ya tienes: `nappai_platform` (po
 | Documentar un flujo para el cliente (README: para qué sirve, disparo, pasos, credenciales por nombre, variables, programaciones, versión, casos de prueba y diagrama) | `nappai_platform(kind='flows', action='get', flow_id, scope='document')` — determinista, sin modelo. La persona NO ve lo que devuelve: escríbelo tal cual en tu respuesta (pule la prosa SÓLO si lo pide, sin inventar). La persona lo descarga en .md o .pdf desde el menú del editor → «Documentar flujo» |
 | Exportar un flujo como código («dámelo en Python», «expórtalo como proyecto», «quiero el código») | `nappai_platform(kind='flows', action='export', flow_id)`: ver «Exportar un flujo como código» |
 | Exportarlo como programa para su ordenador («instalador», «para Windows / Mac / Linux», «.exe», «.msi», «.dmg», «AppImage», «que lo usen sin NappAI en su PC») o como fichero JSON | `export` con `scope='windows'\|'macos'\|'linux'\|'json'`: ver «Instaladores de escritorio» |
+| Ramas y propuestas de fusión («crea una rama», «propón fusionar la rama», «resuelve los conflictos de la propuesta #3 y fusiónala», «Delegar en el asistente») | `nappai_platform(kind='branches')` y `kind='merge_proposals'` (NO `kind='proposals'`, que es la campana): leer (`get`), resolver cada conflicto con su `explanation` (`resolve`), fusionar con permiso (`merge`, primero `authorized=false` con el plan); `reopen`, `refresh` (lo último de la rama) y `review` (aprobar, pedir cambios o comentar: cuenta como de la persona, sólo si te lo pide y no es la autora). Ver [references/fusiones.md](references/fusiones.md) |
+| La historia de cambios de un flujo («¿quién cambió el prompt?», «¿qué se tocó ayer?», «deshaz ese cambio», «déjalo como estaba el lunes») | `nappai_platform(kind='changes')`: `list`, `get` (`id`=seq: qué hizo ese cambio), `revert` (deshace SÓLO ese cambio; los conflictos con lo posterior se los preguntas) y `restore` (vuelve el flujo entero a ese punto), las dos con permiso. Ver [references/historia-y-ci.md](references/historia-y-ci.md) |
+| Las comprobaciones y sus casos de prueba («¿pasan las comprobaciones?», «compruébalo antes de desplegar», «añade un caso de prueba») | `kind='checks'` (`list`/`get` la última de una versión, propuesta o borrador; `run` con permiso: ejecuta el flujo con los casos) y `kind='ci_tests'` (`get`; `update` reemplaza la lista entera, con permiso). NO es `kind='tests'`. Ver [references/historia-y-ci.md](references/historia-y-ci.md) |
+| Su repositorio git («¿está en su repositorio?», «súbelo a git», «quiero el código versionado», «que lo vea mi equipo en Repositorios», «¿el código está al día?») | Cada cambio se guarda SOLO en el repositorio del flujo, con su código; cada versión es una etiqueta. Ver cómo va: `nappai_platform(kind='flows', action='repo', flow_id)` (versiones y `code`: al día, pendiente o anterior y por qué) — ver «El repositorio de un flujo» |
+| Desplegar con comprobaciones («comprueba y despliega», «despliégala si pasan las pruebas») | `nappai_platform(kind='versions', action='deploy', id, data={'run_checks': true, 'wait': 30})`: si la protección pide comprobaciones, se lanzan y la versión se despliega SOLA al pasar. Ver [references/historia-y-ci.md](references/historia-y-ci.md) |
+| Quién puede qué en un flujo y su protección («¿quién puede desplegarlo?», «dale a Ana permiso para editarlo», «que sólo cambie con propuestas», «exige una aprobación», «pide comprobaciones antes de desplegar») | `nappai_platform(kind='access')`: `get` (tu rol, la protección, los colaboradores); `update` con `scope='collaborators'` (data.email + data.role) o `scope='protection'` (los campos a cambiar); `delete` igual. Con permiso. Ver [references/accesos-y-repositorios.md](references/accesos-y-repositorios.md) |
+| Roles y permisos de la organización («¿qué puedo hacer?», «¿por qué Ana no puede desplegar?», «dale a Luis Escritura en este flujo», «crea un rol como Lector pero que ejecute», «mete a Eva en el grupo Ventas», «mueve estos flujos al espacio Finanzas», «pide acceso», «aprueba la petición», «revisión de acceso», «alcance de la API key», directorio (SCIM)) | `nappai_platform` con `kind` = `permissions`, `explain`, `assignments`, `roles`, `groups`, `members`, `spaces`, `barriers`, `api_key_scope`, `access_requests`, `access_reviews`, `scim`. Tienes EXACTAMENTE los permisos de la persona y no decides ninguno: la plataforma responde y, si dice que no, se lo explicas por su `code`. Escrituras con permiso. Ver [references/roles-y-permisos.md](references/roles-y-permisos.md) |
+| Los repositorios («¿qué hay en el repositorio X?», «enséñame ese fichero», «crea una rama», «abre un pull request», «fusiónalo», «¿cómo lo clono?») | `nappai_platform(kind='repos')` con `scope` = files, commits, branches, tags, versions, compare, pulls, clone, credentials (vacío = el repositorio). Escrituras con permiso; las credenciales de git se CREAN en la pantalla. Ver [references/accesos-y-repositorios.md](references/accesos-y-repositorios.md) |
 | «Recuerda que…», su carpeta o credencial habitual | `nappai_platform(kind='memory')`: `list`; `create` con `content` (una frase) o con `scope='folder'`/`'credential'` e `id`; `update`/`delete` con `id`. «Para toda la organización»: `scope='organization'` (sólo dueño, admins y delegados; si no puede, ofrécele su memoria). Sólo cuando lo pide. Lo ve y lo edita en «Configuración → Memoria del asistente» |
 | Duplicar un flujo / crear uno desde una plantilla | `nappai_flow(action='duplicate', flow_id=<flujo o plantilla>, folder_id, name?)` — la carpeta la **pregunta** |
 | Plantillas | `nappai_platform(kind='templates', action='list', name=<texto a buscar>)` · `get` con `id` |
-| Compartir un flujo | `nappai_flow(action='share', flow_id, email, permission=viewer\|runner\|editor)` — la persona tiene que tener cuenta; le llega como notificación |
+| Compartir un flujo | `nappai_flow(action='share', flow_id, email, permission=read\|run\|write\|maintain)` (el rol: ver, +ejecutar, +editar sin desplegar, +desplegar) — la persona tiene que tener cuenta; le llega como notificación. A un miembro de la cuenta se le da un rol en el flujo con `kind='access'` |
 | Quién tiene acceso / compartidos conmigo | `nappai_flow(action='access', flow_id)` · `nappai_flow(action='folders', scope='shared')` |
 | Editar una carpeta | `nappai_flow(action='update_folder', folder_id, name?, description?)` |
 | Snippets para integrar (cURL, Python, JS, webhook, MCP, widget de chat; y la tarjeta y la dirección A2A si el flujo tiene `A2AServer`) | `nappai_flow(action='integration', flow_id)` — la key va como `<TU_API_KEY>`: nunca pongas una real. El bloque `a2a` sólo responde con la versión desplegada |
@@ -206,6 +214,36 @@ ejecutarlo. Si pide `.exe` o `.dmg`, di lo que hay (MSI y .zip con la app) sin p
    hasta `estado='listo'` (o `'error'`: explica `error` y `motivos`).
 4. **Entrégalo:** un enlace `url` por fichero (caducan en minutos; otra llamada con el `id` da
    otros) y su `path` en el Storage; di cuáles van firmados (`firmado`) y relaya los `avisos`.
+
+## El repositorio de un flujo
+
+Cada flujo tiene su REPOSITORIO git en NappAI (pantalla **Repositorios**). **Cada cambio que se
+guarda es un commit** (del editor, tuyo, de la voz o un push de fuera) y **cada versión es una
+etiqueta** que se pone sola en cuanto se crea. No hay paso de «publicar»: no lo ofrezcas.
+
+- **Qué se guarda:** `flow.json` (el JSON del flujo: el mismo que se monta en NappAI y el que se
+  ejecuta al desplegar; las credenciales van por su NOMBRE y nunca va un secreto), `tests.json`
+  (los casos de prueba de las comprobaciones, si hay), un README y, en el MISMO commit, **el código
+  Python que sale de `flow.json`** (`pyproject.toml`, `src/<paquete>/`, `Dockerfile`, `uv.lock`; cómo
+  usarlo, en `PROJECT.md`; de qué `flow.json` sale, en `nappai/manifest.json`). El código se vuelve
+  a generar con cada cambio: lo que manda es `flow.json`, así que no propongas editar el código a
+  mano (el siguiente cambio lo sobrescribe). Si alguien sube un `flow.json` con git, NappAI añade
+  encima el commit «Código generado desde flow.json». Un flujo que aún no se convierte en Python
+  se guarda igual: el código que había se queda y el manifiesto dice por qué.
+- **Las ramas:** el principal es `main`; cada rama del flujo, `nappai/branch/<nombre>`.
+- **Cambios desde fuera** (un push a git): se aceptan y salen en la historia como `via: git`.
+
+1. **Para etiquetar el estado actual**, crea una versión: `kind='versions'`, `create` (o `publish`
+   si además hay que desplegar). No hace falta nada más.
+2. **La historia, revertir, volver a un punto y las comprobaciones:** ver
+   [references/historia-y-ci.md](references/historia-y-ci.md).
+3. **Para ver cómo van las versiones en el repositorio:** `nappai_platform(kind='flows',
+   action='repo', flow_id)`. Es sólo lectura y no pide permiso. Devuelve `repo` (nombre y `url`
+   de su pantalla) y `versions`, de la más nueva a la más vieja, cada una con su `status`:
+   - `saved`: con `tag` y `commit`.
+   - `queued` / `saving`: va de camino (segundos o un minuto).
+   - `failed`: di el `message`. Si `will_retry`, NappAI lo reintenta solo; si no, la persona puede pulsar «Reintentar» en esa versión (historial de versiones del flujo o pestaña «Versiones» del repositorio). Los motivos típicos son el límite de espacio del plan o un repositorio bloqueado por la suscripción.
+4. **Nunca nombres el servicio git interno:** para la persona son «repositorios».
 
 ## Actualizar componentes antiguos
 

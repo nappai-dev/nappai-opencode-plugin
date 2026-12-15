@@ -113,6 +113,10 @@ persona (el detalle, en `nappai-plan` y `nappai-flow-builder`):
    `on_error_problems`, no has terminado: arréglalo. En el cierre, SIEMPRE la tabla «Si falla…»
    con TODOS los servicios: copia `tabla_si_falla` de la última respuesta de
    `nappai_flow_apply`, no la escribas de memoria.
+5. **Los reintentos no se preguntan.** Toda integración nace con `on_error_retries: 2` y
+   `on_error_retry_delay: 2`: déjalos, y pónselos a las que nombre `servicios_sin_reintentos`. Sólo
+   repiten lo que seguro no se hizo (sin conexión, 429, 503) y van antes que el modo elegido, así
+   que no sustituyen a la pregunta del punto 1. Se quitan sólo si la persona lo pide.
 
 ## 8. Cierra siempre con algo entregado
 

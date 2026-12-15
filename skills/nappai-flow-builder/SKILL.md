@@ -316,8 +316,23 @@ Loop End ni los nodos de voz: en esos el fallo para el flujo.
   dale la MISMA forma que la salida normal, para que el paso siguiente lo lea igual en los dos casos.
   Un API Request devuelve `{source, headers, status_code, result}`: si lo siguiente lee
   `result.precio`, el defecto es `{"result": {"precio": 0}}`, no `{"precio": 0}`.
-- **Nada**: el run debe parar y avisar del error → `Stop flow`, que es el defecto. Añade reintentos
-  sólo si el fallo esperado es de los que se reintentan (ver abajo).
+- **Nada**: el run debe parar y avisar del error → `Stop flow`, que es el defecto.
+
+**Toda integración lleva reintentos, sin preguntar.** Un nodo que habla con un servicio de fuera
+(lleva credencial, o es un API Request) nace con `on_error_retries: 2` y `on_error_retry_delay: 2`
+cuando lo añades: déjalos. Sólo repiten lo que seguro no se hizo (sin conexión, 429, 503), así que
+no duplican un correo ni un cobro, y un corte de un segundo ya no tumba el flujo. Van con
+CUALQUIER modo: reintentan primero y, si el servicio sigue fallando, actúa el modo. No cuentan
+como «fallo controlado»: después de los reintentos, `Stop flow` para igual, así que el modo se
+sigue decidiendo como arriba. Pónselos tú (los mismos valores) a las integraciones que ya estaban
+en el flujo sin ellos cuando lo toques (`servicios_sin_reintentos` del apply te las nombra). Las
+quitas (`0`) sólo si la persona lo pide. Los agentes no: repetir un agente entero repetiría las
+herramientas que ya llamó, y la llamada a su modelo ya se reintenta por dentro.
+
+Si una integración recibe una **lista entera** en una sola ejecución (varios correos, varias
+filas), no se reintenta (repetiría los que ya pasaron) y un elemento malo tumba a todos: enciende
+**Batch Mode**, para que cada elemento se reintente por separado y los que fallen salgan por
+`error_output` mientras los buenos siguen.
 
 **Un resultado esperado no es un fallo.** Un 404 que el flujo tiene que tratar («si no existe,
 contesta "No encontrado"»), una búsqueda sin resultados o una respuesta vacía son DATOS: se enrutan
@@ -364,15 +379,20 @@ Reglas que el motor no perdona y que no avisan:
   reintenta cada elemento por separado, y los elementos que fallan salen por `error_output`
   mientras los buenos siguen por las salidas normales. Cada error lleva en `item` los campos de su
   elemento (`{"urls": "https://…/a"}`): para decir cuál falló, léelo de ahí, no compares listas. Si el usuario pide reintentar ante un 500,
-  díselo y **no pongas `on_error_retries`** para eso: no harían nada y el nodo parecería protegido. Si
-  aun así quiere reintentarlo, es su decisión con el riesgo dicho (un POST repetido puede duplicar):
+  dile que los reintentos del nodo no cubren ese caso (los que lleva son para los fallos pasajeros)
+  y no lo cuentes como protegido: lo que pase con un 500 lo decide el modo. Si aun así quiere
+  reintentarlo, es su decisión con el riesgo dicho (un POST repetido puede duplicar):
   un PyCode con su propio bucle.
-- **API Request cambia con On Error activo** (un modo que no es `Stop flow`, o reintentos > 0): un
-  4xx/5xx o un timeout pasa a ser un FALLO, que gestiona su On Error, en vez de devolverse como
-  datos con `status_code`. Si el flujo decide por el `status_code`, no actives On Error en ese nodo.
+- **API Request cambia con un modo que no es `Stop flow`**: un 4xx/5xx o un timeout pasa a ser
+  un FALLO, que gestiona su On Error, en vez de devolverse como datos con `status_code`. Si el flujo
+  decide por el `status_code`, deja `Stop flow`. Los reintentos sí caben ahí: en `Stop flow` el
+  API Request reintenta él mismo cada URL (sin conexión, 429, 503) y sigue devolviendo el
+  `status_code` como dato, así que el router funciona igual.
 - **Como tool de un agente** no hay rama que cablear: con `Route to Error output` el agente recibe el
-  error como resultado de la tool («The tool failed: …») y decide; con el valor por defecto recibe
-  ese valor.
+  error como resultado de la tool («The tool failed: …», sin credenciales) y decide; con el valor
+  por defecto recibe ese valor. Es el modo que toca a una integración que va de tool: en `Stop
+  flow` el agente recibe la excepción en bruto, que puede llevar un token. Dile en su prompt qué
+  hacer si una tool falla (avisar a quien escribe, probar otra vía, no inventar el dato).
 - Los modelos de decisión (Laya, Jev, OpenAI/Inworld Decisions) rehacen sus salidas al cambiar la
   decisión y pierden `error_output`: si `add_edge` lo rechaza ahí, usa reintentos o `Stop flow` y
   dilo en el informe.
@@ -671,6 +691,39 @@ con la tool parada y la regla. Prueba también una acción permitida, para ver q
 bloquea de más. No quites la regla para que la prueba «llegue al final».
 
 En un **agente de voz** es lo mismo, con sus diferencias: está en `nappai-voz`.
+
+## Entrenar con CVAT y reutilizar el modelo en otro flujo
+
+Cuando pidan los flujos de entrenamiento YOLO con datos de CVAT y predicción con imágenes nuevas, consulta
+`nappai_catalog(action="get", name="ModelTraining")` y sigue [la receta de dos flujos](references/model-training.md).
+Guarda ambos en NappAI con sus propios IDs. Si piden poder importarlos, entrega los dos JSON exportados con las
+herramientas de NappAI. Para una petición de ejemplos, basta con definir los campos que la persona completará.
+
+## Preparar capas para uMap
+
+Para convertir coordenadas de incidencias en GeoJSON y verlas en el mapa de uMap de la cuenta (una App de NappAI
+Apps), consulta `nappai_catalog(action="get", name="GeoJSONLayers")` y sigue [la receta de capas](references/umap.md).
+En dos flujos, pasa `draft_path` del primero al segundo. Sin `Wait`: el mapa lee la revisión activa al abrirlo.
+Para usar en un flujo las zonas que la gente dibuja en uMap (en qué zona cae cada registro, cuántos hay en cada
+una), usa `Assign Zones` o `Read Map Layer` (la receta, apartado «Zonas dibujadas»).
+
+## Importar datasets de Kaggle
+
+Para buscar datasets públicos de Kaggle o importar una versión al Storage, consulta
+`nappai_catalog(action="get", name="Kaggle")` y sigue [la receta de Kaggle](references/kaggle.md). Para avisar al
+terminar, el primer flujo pide la importación y el segundo empieza con un Webhook y lee el resultado.
+
+## Revisar etiquetas con Label Studio
+
+Para enviar tickets (con o sin sugerencias de un LLM) a revisión humana y exportar las etiquetas confirmadas,
+consulta `nappai_catalog(action="get", name="LabelStudio")` y sigue [la receta de Label Studio](references/label-studio.md).
+Importar y exportar son flujos separados, sin `Wait`: la revisión ocurre en Label Studio entre los dos.
+
+## Generar piezas CAD con Sculta
+
+Para generar una pieza CAD paramétrica (placa de montaje con taladros) como modelo 3D, vista previa y plano en el
+Storage, consulta `nappai_catalog(action="get", name="ScultaCAD")` y sigue [la receta de Sculta](references/sculta.md).
+El primer flujo pide la pieza y el segundo empieza con un Webhook y lee el resultado.
 
 ## El flujo ya existe cuando tú llegas
 

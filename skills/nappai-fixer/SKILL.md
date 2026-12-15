@@ -121,6 +121,9 @@ aquí es gastar una ejecución para que te diga lo que la guarda te habría dich
 **2. Ejecuta.** `nappai_probe(mode="run", input_value="…")`. Persiste antes, pide permiso la
 primera vez —trasládalo al usuario, no te lo concedas—, da evento simulado a los disparadores,
 simula las acciones externas irreversibles sin credencial, y corta a las 3 vueltas estancadas.
+**Una ejecución puede durar hasta 12 horas**, lo mismo que un agente de código, un PyCode o un
+worker: un flujo con agentes de código o procesos largos tarda lo que tarda. Espera su resultado;
+no la des por colgada ni la relances antes.
 
 **Si el flujo tiene casos de prueba** (`nappai_platform(kind="tests", action="list")`, o el
 `suite` que devuelve `nappai_flow_apply` tras un cambio), el paso 2 es
@@ -231,8 +234,8 @@ hay fila en la traza: la tool no sale en los `events` de la llamada y `agent_sai
 negativa.
 
 **Un componente falló aunque la ejecución salga bien: On Error.** Si un nodo tiene `on_error` en
-`Route to Error output` o `Continue with default value`, o reintentos, su fallo no para el run y
-su estado queda `ok`. En `nappai_probe(mode='log')` su fila lleva
+`Route to Error output` o `Continue with default value`, su fallo no para el run y su estado
+queda `ok`. Los reintentos solos (con `Stop flow`) no: si se gastan, el run para con el error. En `nappai_probe(mode='log')` su fila lleva
 `handled_errors: [{mode, error_type, error, attempts}]` y el resumen los junta en
 `errores_gestionados`. En `nappai_platform(kind="executions", action="get")` salen en
 `handled_errors`, aparte de `errors`. Si lo que falló fue la **tool de un agente**, el fallo sale en la
@@ -253,7 +256,14 @@ Tres fallos de configuración de On Error que no dan error:
   elemento a elemento).
 
 Y si un API Request que antes devolvía el `status_code` como datos ahora para el flujo, es que
-tiene On Error activo: con él, un 4xx/5xx es un fallo.
+su modo de On Error no es `Stop flow`: con él, un 4xx/5xx es un fallo. Los reintentos no cambian
+eso: en `Stop flow` reintenta cada URL y sigue devolviendo el `status_code`.
+
+**Integraciones sin reintentos.** Si al arreglar el flujo el apply te nombra
+`servicios_sin_reintentos`, pónselos (`on_error_retries: 2`, `on_error_retry_delay: 2`): sólo
+repiten lo que seguro no se hizo, y un fallo que fue un corte de un segundo deja de tumbar el
+flujo. Un fallo pasajero que ya mató un run (`ConnectError`, 429, 503) se arregla así, no
+cambiando el flujo. No se los quites a un nodo para «ver» el error.
 
 **El run paró en un nodo de servicio que estaba en `Stop flow`.** Arregla la causa primero (la
 credencial, la URL, el servicio). Después, como ese fallo volverá a pasar algún día, pregunta a
